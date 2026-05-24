@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Launcher Redmi Style - Central de Controle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* Evita seleção de texto, similar a um launcher */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Roboto', 'MiSans', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+        }
+
+        /* Estrutura do celular */
+        .phone {
+            width: 380px;
+            height: 700px;
+            background: #0f0f0f;
+            border-radius: 44px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Status bar fake */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 20px 6px 20px;
+            color: white;
+            font-size: 15px;
+            font-weight: 500;
+            background: transparent;
+            z-index: 10;
+            letter-spacing: 0.2px;
+        }
+
+        /* Tela principal com grid de apps */
+        .screen {
+            flex: 1;
+            background: radial-gradient(circle at 20% 30%, #1e2a3a, #0a0c10);
+            overflow-y: auto;
+            padding: 12px 12px 20px 12px;
+            scrollbar-width: thin;
+            transition: all 0.2s ease;
+        }
+
+        /* Grid de ícones estilo MIUI */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px 12px;
+            text-align: center;
+        }
+
+        .app-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .app-icon:active {
+            transform: scale(0.94);
+        }
+
+        .icon-bg {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: background 0.2s;
+        }
+
+        .app-name {
+            font-size: 12px;
+            font-weight: 500;
+            color: #f0f0f0;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* Dock de navegação (botões home, back, recentes) */
+        .navigation-bar {
+            background: rgba(20, 20, 25, 0.85);
+            backdrop-filter: blur(20px);
+            border-top: 0.5px solid rgba(255,255,255,0.15);
+            padding: 12px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            width: 48px;
+            height: 48px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.1s;
+        }
+
+        .nav-btn:active {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Central de Controle (Control Center) */
+        .control-center {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(25px);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transform: translateY(-100%);
+            transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border-radius: 44px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .control-center.open {
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Área de conteúdo do controle */
+        .cc-content {
+            flex: 1;
+            padding: 50px 24px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        /* Linha superior com indicadores e botão fechar */
+        .cc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .cc-header h3 {
+            color: white;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            font-size: 22px;
+        }
+
+        .close-cc {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+
+        /* Toggles e cards estilo iOS / MIUI */
+        .cc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            text-align: center;
+        }
+
+        .cc-item {
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 12px 0;
+            transition: 0.1s;
+            cursor: pointer;
+        }
+        .cc-item:active { background: rgba(255,255,255,0.25); }
+
+        .cc-icon {
+            font-size: 30px;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .cc-label {
+            font-size: 12px;
+            color: #ddd;
+        }
+
+        .brilho-area, .volume-area {
+            background: rgba(255,255,255,0.08);
+            border-radius: 28px;
+            padding: 12px 16px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 0 4px white;
+        }
+
+        /* Ajuste de brilho na tela real via filter? Simulamos com opacidade de overlay opcional */
+        .brightness-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: black;
+            z-index: 9999;
+            transition: opacity 0.1s linear;
+            opacity: 0;
+        }
+
+        /* notificações toast */
+        .toast-msg {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(12px);
+            color: white;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 14px;
+            z-index: 200;
+            pointer-events: none;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+
+        /* gestos e scroll */
+        .screen::-webkit-scrollbar {
+            width: 3px;
+        }
+        .screen::-webkit-scrollbar-thumb {
+            background: #aaa;
+            border-radius: 10px;
+        }
+
+        /* Relógio dinâmico */
+        .time-display {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+<div class="phone">
+    <div class="status-bar">
+        <span class="time-display" id="liveTime">--:--</span>
+        <span>📶 🔋 100%</span>
+    </div>
+
+    <!-- Tela principal com apps -->
+    <div class="screen" id="appScreen">
+        <div class="app-grid" id="appGrid"></div>
+    </div>
+
+    <!-- Barra de navegação estilo gestos/botões (Back, Home, Recentes) -->
+    <div class="navigation-bar">
+        <button class="nav-btn" id="btnBack" aria-label="Voltar">◀</button>
+        <button class="nav-btn" id="btnHome" aria-label="Início">⬤</button>
+        <button class="nav-btn" id="btnRecents" aria-label="Recentes">🗔</button>
+    </div>
+
+    <!-- Central de Controle (Control Center) -->
+    <div id="controlCenter" class="control-center">
+        <div class="cc-content">
+            <div class="cc-header">
+                <h3>Central de Controle</h3>
+                <button class="close-cc" id="closeCCBtn">✕</button>
+            </div>
+            <div class="cc-grid">
+                <div class="cc-item" data-toggle="wifi">
+                    <span class="cc-icon">📶</span>
+                    <span class="cc-label" id="wifiLabel">Wi-Fi</span>
+                </div>
+                <div class="cc-item" data-toggle="bluetooth">
+                    <span class="cc-icon">📡</span>
+                    <span class="cc-label" id="btLabel">Bluetooth</span>
+                </div>
+                <div class="cc-item" data-toggle="rotation">
+                    <span class="cc-icon">🔄</span>
+                    <span class="cc-label" id="rotLabel">Rotação</span>
+                </div>
+                <div class="cc-item" data-toggle="flashlight">
+                    <span class="cc-icon">🔦</span>
+                    <span class="cc-label" id="flashLabel">Lanterna</span>
+                </div>
+            </div>
+            <div class="brilho-area">
+                <div class="slider-label"><span>🌞 Brilho</span><span id="brightnessValue">50%</span></div>
+                <input type="range" id="brightnessSlider" min="0" max="100" value="50">
+            </div>
+            <div class="volume-area">
+                <div class="slider-label"><span>🔊 Volume</span><span id="volumeValue">70%</span></div>
+                <input type="range" id="volumeSlider" min="0" max="100" value="70">
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 8px;">
+                <div class="cc-item" style="flex:1" id="screenshotBtn">
+                    <span class="cc-icon">📸</span>
+                    <span class="cc-label">Captura</span>
+                </div>
+                <div class="cc-item" style="flex:1" id="lockBtn">
+                    <span class="cc-icon">🔒</span>
+                    <span class="cc-label">Bloquear</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- overlay simulação brilho + toast -->
+    <div id="brightnessOverlay" class="brightness-overlay"></div>
+    <div id="toastMessage" class="toast-msg" style="display: none;">Mensagem</div>
+</div>
+
+<script>
+    // ---------- APPS (ícones estilo Redmi) ----------
+    const APPS_LIST = [
+        { name: "Navegador", icon: "🌐", action: "toast" },
+        { name: "Galeria", icon: "🖼️", action: "toast" },
+        { name: "Câmera", icon: "📷", action: "toast" },
+        { name: "Config.", icon: "⚙️", action: "settings" },
+        { name: "Mensagens", icon: "💬", action: "toast" },
+        { name: "Relógio", icon: "⏰", action: "toast" },
+        { name: "Música", icon: "🎵", action: "toast" },
+        { name: "Clima", icon: "☁️", action: "toast" },
+        { name: "Notas", icon: "📝", action: "toast" },
+        { name: "Calculadora", icon: "🧮", action: "toast" },
+        { name: "Arquivos", icon: "📁", action: "toast" },
+        { name: "Temas", icon: "🎨", action: "toast" }
+    ];
+
+    // Estado central de controle
+    let ccState = {
+        wifi: true,
+        bluetooth: false,
+        rotation: true,   // rotação automática (simula efeito visual)
+        flashlight: false
+    };
+
+    let brightness = 50;   // 0-100
+    let volume = 70;       // 0-100
+
+    // Elementos
+    const appGrid = document.getElementById('appGrid');
+    const controlCenterDiv = document.getElementById('controlCenter');
+    const brightnessSlider = document.getElementById('brightnessSlider');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const brightnessValueSpan = document.getElementById('brightnessValue');
+    const volumeValueSpan = document.getElementById('volumeValue');
+    const brightnessOverlay = document.getElementById('brightnessOverlay');
+    const toastDiv = document.getElementById('toastMessage');
+    let toastTimeout = null;
+
+    // Relógio atualização
+    function updateClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        const minutes = now.getMinutes().toString().padStart(2,'0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        const timeStr = `${hours}:${minutes} ${ampm}`;
+        document.getElementById('liveTime').innerText = timeStr;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Função toast
+    function showToast(message, duration = 1500) {
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastDiv.innerText = message;
+        toastDiv.style.display = 'block';
+        toastTimeout = setTimeout(() => {
+            toastDiv.style.display = 'none';
+        }, duration);
+    }
+
+    // Renderizar Apps
+    function renderApps() {
+        appGrid.innerHTML = '';
+        APPS_LIST.forEach(app => {
+            const div = document.createElement('div');
+            div.className = 'app-icon';
+            div.innerHTML = `<div class="icon-bg">${app.icon}</div>
+                             <span class="app-name">${app.name}</span>`;
+            div.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (app.action === 'toast') {
+                    showToast(`Abrindo ${app.name} 🚀`);
+                } else if (app.action === 'settings') {
+                    showToast(`⚙️ Configurações rápidas: Abra a Central de Controle!`);
+                }
+                // feedback tátil simulada
+                div.style.transform = 'scale(0.96)';
+                setTimeout(() => { div.style.transform = ''; }, 120);
+            });
+            appGrid.appendChild(div);
+        });
+    }
+
+    // Aplicar brilho (simulação com overlay preto com opacidade inversa)
+    function updateBrightnessUI(value) {
+        brightness = value;
+        brightnessSlider.value = value;
+        brightnessValueSpan.innerText = value + '%';
+        // Quanto maior o brilho, menor a opacidade do overlay
+        const opacity = (100 - value) / 100;
+        brightnessOverlay.style.opacity = opacity;
+        // Guardar no localStorage (opcional)
+        localStorage.setItem('sim_brightness', value);
+    }
+
+    // Volume: toast de simulação (não há áudio real, mas mostra alerta)
+    function updateVolumeUI(value) {
+        volume = value;
+        volumeSlider.value = value;
+        volumeValueSpan.innerText = value + '%';
+        showToast(`🔊 Volume: ${value}%`, 800);
+        localStorage.setItem('sim_volume', value);
+    }
+
+    // Alternar Wi-Fi
+    function toggleWifi() {
+        ccState.wifi = !ccState.wifi;
+        const wifiLabel = document.getElementById('wifiLabel');
+        wifiLabel.innerText = ccState.wifi ? 'Wi-Fi' : 'Off';
+        if(ccState.wifi) showToast("📶 Wi-Fi conectado", 800);
+        else showToast("📶 Wi-Fi desligado", 800);
+    }
+
+    function toggleBluetooth() {
+        ccState.bluetooth = !ccState.bluetooth;
+        const btLabel = document.getElementById('btLabel');
+        btLabel.innerText = ccState.bluetooth ? 'Bluetooth' : 'Off';
+        showToast(ccState.bluetooth ? "📡 Bluetooth ativado" : "📡 Bluetooth desativado", 800);
+    }
+
+    function toggleRotation() {
+        ccState.rotation = !ccState.rotation;
+        const rotLabel = document.getElementById('rotLabel');
+        rotLabel.innerText = ccState.rotation ? 'Rotação' : 'Travado';
+        showToast(ccState.rotation ? "🔄 Rotação automática ativada" : "🔒 Rotação travada", 800);
+        // Simulação: podemos apenas avisar, sem alterar viewport real, mas funcional.
+    }
+
+    function toggleFlashlight() {
+        ccState.flashlight = !ccState.flashlight;
+        const flashLabel = document.getElementById('flashLabel');
+        flashLabel.innerText = ccState.flashlight ? 'Aceso' : 'Lanterna';
+        // mudar cor de fundo da tela para simular lanterna? efeito sutil
+        const screenDiv = document.querySelector('.screen');
+        if(ccState.flashlight) {
+            screenDiv.style.background = "radial-gradient(circle at 20% 30%, #fff9e0, #f5e6b0)";
+            showToast("🔦 Lanterna Ligada", 800);
+        } else {
+            screenDiv.style.background = "radial-gradient(circle at 20% 30%, #1e2a3a, #0a0c10)";
+            showToast("🔦 Lanterna Desligada", 800);
+        }
+    }
+
+    // Captura de tela (simulação)
+    function takeScreenshot() {
+        showToast("📸 Captura de tela salva na Galeria", 1500);
+    }
+
+    // Bloquear tela (reset para home + fecha CC)
+    function lockScreen() {
+        closeControlCenter();
+        showToast("🔒 Tela bloqueada (simulação)", 1000);
+        // pequeno "desligar" visual: fade rápido
+        const phoneDiv = document.querySelector('.phone');
+        phoneDiv.style.transition = "opacity 0.2s";
+        phoneDiv.style.opacity = "0.6";
+        setTimeout(() => {
+            phoneDiv.style.opacity = "1";
+            setTimeout(() => { phoneDiv.style.transition = ""; }, 200);
+        }, 200);
+    }
+
+    // Abrir Central de Controle
+    function openControlCenter() {
+        controlCenterDiv.classList.add('open');
+        // Atualizar estados visuais ao abrir (wi-fi, bluetooth etc)
+        document.getElementById('wifiLabel').innerText = ccState.wifi ? 'Wi-Fi' : 'Off';
+        document.getElementById('btLabel').innerText = ccState.bluetooth ? 'Bluetooth' : 'Off';
+        document.getElementById('rotLabel').innerText = ccState.rotation ? 'Rotação' : 'Travado';
+        document.getElementById('flashLabel').innerText = ccState.flashlight ? 'Aceso' : 'Lanterna';
+        brightnessSlider.value = brightness;
+        brightnessValueSpan.innerText = brightness + '%';
+        volumeSlider.value = volume;
+        volumeValueSpan.innerText = volume + '%';
+    }
+
+    function closeControlCenter() {
+        controlCenterDiv.classList.remove('open');
+    }
+
+    // Eventos de navegação (Back, Home, Recentes) - simular ações visuais
+    function simulateBack() {
+        showToast("◀ Voltar (simulação)", 800);
+        // Fecha a central caso esteja aberta
+        if(controlCenterDiv.classList.contains('open')) closeControlCenter();
+        else showToast("Navegando para página anterior", 700);
+    }
+
+    function simulateHome() {
+        showToast("🏠 Tela inicial", 800);
+        closeControlCenter();
+        // Rolar grid pro topo
+        document.querySelector('.screen').scrollTop = 0;
+    }
+
+    function simulateRecents() {
+        showToast("🗔 Aplicativos recentes (alternar entre apps)", 1000);
+        // se quiser efeito extra, exibe cards falsos rapidamente, mas simplificado
+        if(controlCenterDiv.classList.contains('open')) closeControlCenter();
+        else {
+            const toastDiv = document.getElementById('toastMessage');
+            toastDiv.innerText = "📱 Recentes: Navegador, Configurações, Música";
+            toastDiv.style.display = 'block';
+            setTimeout(() => { if(toastDiv.innerText.includes("Recentes")) toastDiv.style.display = 'none'; }, 1500);
+        }
+    }
+
+    // Configurar listeners da Central de Controle
+    function setupControlCenterListeners() {
+        document.querySelectorAll('[data-toggle="wifi"]').forEach(el => el.addEventListener('click', toggleWifi));
+        document.querySelectorAll('[data-toggle="bluetooth"]').forEach(el => el.addEventListener('click', toggleBluetooth));
+        document.querySelectorAll('[data-toggle="rotation"]').forEach(el => el.addEventListener('click', toggleRotation));
+        document.querySelectorAll('[data-toggle="flashlight"]').forEach(el => el.addEventListener('click', toggleFlashlight));
+        document.getElementById('closeCCBtn').addEventListener('click', closeControlCenter);
+        document.getElementById('screenshotBtn').addEventListener('click', takeScreenshot);
+        document.getElementById('lockBtn').addEventListener('click', lockScreen);
+
+        brightnessSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            updateBrightnessUI(val);
+        });
+        volumeSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            updateVolumeUI(val);
+        });
+    }
+
+    // Gestos: deslizar de cima para baixo abre CC? Sim, na área da status bar (topo)
+    let touchStartY = 0;
+    const phoneDiv = document.querySelector('.phone');
+    phoneDiv.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+    });
+    phoneDiv.addEventListener('touchmove', (e) => {
+        const deltaY = e.touches[0].clientY - touchStartY;
+        if(deltaY > 60 && touchStartY < 80 && !controlCenterDiv.classList.contains('open')) {
+            openControlCenter();
+            touchStartY = 0;
+        }
+        // para fechar? deslizar de baixo pra cima quando aberto: não obrigatório, mas pode ter botão
+    });
+    // Também clique no fundo para fechar (se clicar fora do conteúdo central)
+    controlCenterDiv.addEventListener('click', (e) => {
+        if(e.target === controlCenterDiv) closeControlCenter();
+    });
+
+    // Navegação botões
+    document.getElementById('btnBack').addEventListener('click', simulateBack);
+    document.getElementById('btnHome').addEventListener('click', simulateHome);
+    document.getElementById('btnRecents').addEventListener('click', simulateRecents);
+
+    // Carregar preferências salvas
+    function loadSavedSettings() {
+        const savedBright = localStorage.getItem('sim_brightness');
+        if(savedBright !== null) updateBrightnessUI(parseInt(savedBright));
+        else updateBrightnessUI(50);
+        const savedVol = localStorage.getItem('sim_volume');
+        if(savedVol !== null) updateVolumeUI(parseInt(savedVol));
+        else updateVolumeUI(70);
+        // Wi-Fi, BT não persistentes, mas opcional
+        const savedWifi = localStorage.getItem('sim_wifi');
+        if(savedWifi === 'false') { ccState.wifi = false; document.getElementById('wifiLabel').innerText='Off'; }
+        else { ccState.wifi = true; }
+    }
+
+    // Ao clicar fora ou home garante que CC não persista
+    function init() {
+        renderApps();
+        setupControlCenterListeners();
+        loadSavedSettings();
+        // Se clicar em algum app, fechar central
+        document.querySelectorAll('.app-icon').forEach(el => {
+            el.addEventListener('click', () => { if(controlCenterDiv.classList.contains('open')) closeControlCenter(); });
+        });
+        // Fechar com ESC no teclado (dev tools)
+        window.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeControlCenter(); });
+        // Atualizar hora a cada minuto
+    }
+
+    init();
+</script>
+</body>
+</html>
